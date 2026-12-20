@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Мой Хаб — v11</title>
+<style>
+:root{--bg:#0f1115;--card:#181b21;--elev:#22262f;--text:#f3f4f6;--sub:#9ca3af;--acc:#3b82f6;--inc:#10b981;--exp:#ef4444;--pers:#8b5cf6;--warn:#f59e0b;--brd:#2a2f3a}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#050507;color:var(--text);display:flex;justify-content:center;min-height:100vh}
+.shell{width:100%;max-width:440px;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;position:relative}
+.view{display:none;flex-direction:column;flex:1;padding-bottom:74px;overflow-y:auto}
+.view.active{display:flex}
+.hdr{padding:16px 14px 8px}
+.card{background:linear-gradient(145deg,var(--card),var(--elev));border:1px solid var(--brd);border-radius:16px;padding:14px;margin-bottom:10px}
+.row-sb{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbl{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.4px}
+.big{font-size:22px;font-weight:700;margin-top:2px}
+.pos{color:var(--inc)}.neg{color:var(--exp)}.neu{color:var(--text)}
+.m-nav{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 12px}
+.n-btn{background:var(--card);border:1px solid var(--brd);color:var(--text);width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+.cal-box{padding:0 10px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:11px;color:var(--sub);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cell{aspect-ratio:1/1.15;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;overflow:hidden}
+.cell.empty{background:transparent;border:none;cursor:default}
+.cell.today{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.cell.c-inc{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.45)}
+.cell.c-exp{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45)}
+.cell.c-pers{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.45)}
+.cell.c-dual-inc{background:linear-gradient(135deg,rgba(16,185,129,.25) 30%,rgba(139,92,246,.25) 70%);border-color:rgba(16,185,129,.45)}
+.cell.c-dual-exp{background:linear-gradient(135deg,rgba(239,68,68,.25) 30%,rgba(139,92,246,.25) 70%);border-color:rgba(239,68,68,.45)}
+.d-num{font-size:13px;font-weight:600}
+.d-bdg{font-size:9px;font-weight:600;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.prev-box{margin:12px 14px;padding:12px 14px;background:var(--card);border:1px solid var(--brd);border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+.pill{background:var(--acc);color:#fff;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:600;flex-shrink:0}
+.nav{position:fixed;bottom:0;width:100%;max-width:440px;display:flex;border-top:1px solid var(--brd);background:var(--card);padding:8px 0 12px;z-index:50}
+.t-btn{flex:1;background:none;border:none;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;cursor:pointer}
+.t-btn.active{color:var(--acc);font-weight:600}
+.bar-bg{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:8px 0 6px}
+.bar-fill{height:100%;background:var(--inc);transition:width .25s}
+.bar-fill.warn{background:var(--warn)}.bar-fill.crit{background:var(--exp)}
+.sm-btn{background:var(--elev);border:1px solid var(--brd);color:var(--text);padding:5px 9px;border-radius:8px;font-size:11px;cursor:pointer}
+.btn{background:var(--acc);color:#fff;border:none;padding:11px 14px;border-radius:11px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-del{background:rgba(239,68,68,.15);color:var(--exp);border:1px solid rgba(239,68,68,.3);padding:11px 12px;border-radius:11px;font-size:13px;font-weight:600;cursor:pointer}
+.inp{width:100%;background:var(--bg);border:1px solid var(--brd);border-radius:10px;padding:10px 12px;color:var(--text);font-size:14px;outline:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;z-index:100}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:440px;background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:18px 16px 26px;border-top:1px solid var(--brd);max-height:88vh;overflow-y:auto}
+.tabs3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.t3{padding:9px 4px;border-radius:10px;border:1px solid var(--brd);background:var(--elev);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer}
+.t3.active{border-color:var(--acc);color:var(--text);background:rgba(59,130,246,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.chip{background:var(--elev);border:1px solid var(--brd);color:var(--text);padding:5px 9px;border-radius:8px;font-size:11px;cursor:pointer}
+.item-row{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border:1px solid var(--brd);padding:9px 11px;border-radius:10px;margin-bottom:6px;font-size:13px;gap:8px}
+.sub-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.st-btn{padding:9px;border-radius:10px;border:1px solid var(--brd);background:var(--card);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer}
+.st-btn.active{background:var(--elev);color:var(--text);border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div id="v-cal" class="view active">
+    <div class="hdr"><div class="card">
+      <div class="row-sb">
+        <div><div class="lbl">Итого за месяц</div><div class="big pos" id="m-net">0 ₽</div><div style="font-size:11px;color:var(--sub);margin-top:2px;" id="m-brk">+0 ₽ / −0 ₽</div></div>
+        <div style="text-align:right;"><div class="lbl">Доходных дней</div><div class="big neu" id="m-days">0</div></div>
+      </div>
+      <div id="m-srcs" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;"></div>
+    </div></div>
+    <div class="m-nav">
+      <button class="n-btn" id="prev-m">‹</button>
+      <div style="font-weight:600;text-transform:capitalize;user-select:none;cursor:pointer;" id="m-lbl">Декабрь 2026</div>
+      <button class="n-btn" id="next-m">›</button>
+    </div>
+    <div class="cal-box">
+      <div class="wk"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+      <div class="grid" id="days-grid"></div>
+    </div>
+    <div class="prev-box" id="prev-box">
+      <div style="min-width:0;flex:1;"><h4 style="font-size:13px;margin-bottom:3px;" id="p-date">День</h4><p style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="p-desc">Нажмите для записи</p></div>
+      <div class="pill">Открыть</div>
+    </div>
+  </div>
+
+  <div id="v-auto" class="view" style="padding:16px 14px 74px;">
+    <h3 style="margin-bottom:12px;">🚗 Бортжурнал авто</h3>
+    <div class="card">
+      <div class="row-sb">
+        <div><div class="lbl">Пробег за месяц</div><div class="big neu" id="a-dist">0 км</div><div style="font-size:11px;color:var(--sub);" id="a-odo">Одометр: —</div></div>
+        <div style="text-align:right;"><div class="lbl">Средняя цена / л</div><div class="big neu" id="a-avgp">0 ₽</div><div style="font-size:11px;color:var(--sub);" id="a-lit">Всего: 0 л</div></div>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);" class="row-sb">
+        <span style="font-size:12px;color:var(--sub);">Средний расход:</span><strong style="font-size:14px;" id="a-cons">— л/100км</strong>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row-sb"><strong style="font-size:13px;">🛢 Замена масла (5 000 км)</strong><div style="display:flex;gap:5px;"><button class="sm-btn" onclick="setMaintOdo('oil')">Задать пробег</button><button class="sm-btn" onclick="resetMaint('oil')">Заменил</button></div></div>
+      <div class="bar-bg"><div class="bar-fill" id="oil-bar" style="width:0%"></div></div>
+      <div class="row-sb" style="font-size:11px;color:var(--sub);"><span id="oil-done">Пройдено: 0 км</span><span id="oil-left">Осталось: 5 000 км</span></div>
+    </div>
+    <div class="card">
+      <div class="row-sb"><strong style="font-size:13px;">⛽ Бенз. фильтр (10 000 км)</strong><div style="display:flex;gap:5px;"><button class="sm-btn" onclick="setMaintOdo('flt')">Задать пробег</button><button class="sm-btn" onclick="resetMaint('flt')">Заменил</button></div></div>
+      <div class="bar-bg"><div class="bar-fill" id="flt-bar" style="width:0%"></div></div>
+      <div class="row-sb" style="font-size:11px;color:var(--sub);"><span id="flt-done">Пройдено: 0 км</span><span id="flt-left">Осталось: 10 000 км</span></div>
+    </div>
+    <div class="card">
+      <div class="row-sb" style="margin-bottom:8px;"><strong style="font-size:13px;">🔩 Купленные запчасти</strong><strong style="font-size:13px;color:var(--exp);" id="parts-sum">0 ₽</strong></div>
+      <div id="parts-hist"></div>
+    </div>
+  </div>
+
+  <div id="v-wh" class="view" style="padding:16px 14px 74px;">
+    <div class="row-sb" style="margin-bottom:12px;"><h3>📦 Склад / Авторазбор</h3><button class="btn" style="padding:8px 12px;font-size:12px;" onclick="openNewCar()">+ Авто</button></div>
+    <div class="card"><div class="row-sb">
+      <div><div class="lbl" id="wh-bal-lbl">Баланс активных</div><div class="big neu" id="wh-bal">0 ₽</div><div style="font-size:11px;color:var(--sub);" id="wh-sub">Вложено: 0 ₽ • Продано: 0 ₽</div></div>
+      <div style="text-align:right;"><div class="lbl">Машин</div><div class="big neu" id="wh-cnt">0</div></div>
+    </div></div>
+    <div class="sub-tabs">
+      <button class="st-btn active" id="st-act" onclick="setWhTab('active')">🚗 Активные (0)</button>
+      <button class="st-btn" id="st-arc" onclick="setWhTab('archive')">🗄 Архив (0)</button>
+    </div>
+    <div id="wh-list"></div>
+  </div>
+
+  <div id="v-goals" class="view" style="padding:16px 14px 74px;">
+    <div class="row-sb" style="margin-bottom:12px;"><h3>🎯 Долгие цели</h3><button class="btn" style="padding:8px 12px;font-size:12px;" onclick="openNewGoal()">+ Цель</button></div>
+    <div class="card"><div class="row-sb">
+      <div><div class="lbl">Осталось закрыть</div><div class="big neu" id="g-tot-left">0 ₽</div><div style="font-size:11px;color:var(--sub);" id="g-tot-sub">Внесено: 0 ₽ из 0 ₽</div></div>
+      <div style="text-align:right;"><div class="lbl">Целей</div><div class="big neu" id="g-cnt">0</div></div>
+    </div></div>
+    <div id="goals-list"></div>
+  </div>
+
+  <nav class="nav">
+    <button class="t-btn active" data-v="v-cal"><span style="font-size:18px;">📅</span><span>Календарь</span></button>
+    <button class="t-btn" data-v="v-auto"><span style="font-size:18px;">🚗</span><span>Авто</span></button>
+    <button class="t-btn" data-v="v-wh"><span style="font-size:18px;">📦</span><span>Склад</span></button>
+    <button class="t-btn" data-v="v-goals"><span style="font-size:18px;">🎯</span><span>Цели</span></button>
+  </nav>
+</div>
+
+<div class="modal" id="m-day"><div class="sheet">
+  <div class="row-sb"><strong id="md-title">Дата</strong><button class="sm-btn" onclick="closeM('m-day')">✕</button></div>
+  <div style="font-size:12px;color:var(--sub);margin-top:4px;">Итог дня: <strong id="md-net">0 ₽</strong></div>
+  <div class="tabs3">
+    <button class="t3 active" data-t="inc" onclick="setDayTab('inc')">💸 Доход</button>
+    <button class="t3" data-t="exp" onclick="setDayTab('exp')">🛒 Расход</button>
+    <button class="t3" data-t="todo" onclick="setDayTab('todo')">🎯 Дела</button>
+  </div>
+  <div id="pane-inc">
+    <div style="display:flex;gap:6px;"><input type="number" id="in-inc-a" class="inp" style="width:110px;" placeholder="Сумма"><input type="text" id="in-inc-n" class="inp" placeholder="Источник"><button class="btn" onclick="addInc()">+</button></div>
+    <div class="chips"><span class="chip" onclick="setTag('in-inc-n','Доставка')">🛵 Доставка</span><span class="chip" onclick="setTag('in-inc-n','Авторазбор')">🔧 Авторазбор</span><span class="chip" onclick="setTag('in-inc-n','Перепродажа')">🤝 Перепродажа</span></div>
+    <div id="list-inc"></div>
+  </div>
+  <div id="pane-exp" style="display:none;">
+    <div style="display:flex;gap:6px;"><input type="number" id="in-exp-a" class="inp" style="width:110px;" placeholder="Сумма"><input type="text" id="in-exp-n" class="inp" placeholder="На что"><button class="btn" onclick="addExp()">+</button></div>
+    <div class="chips">
+      <span class="chip" onclick="openFuel()">⛽ Топливо (л/км)</span>
+      <span class="chip" onclick="openParts()">🔩 Запчасти (список)</span>
+      <span class="chip" onclick="setTag('in-exp-n','Энергетик')">⚡ Энергетик</span>
+      <span class="chip" onclick="setTag('in-exp-n','Еда')">🍔 Еда</span>
+    </div>
+    <div id="list-exp"></div>
+  </div>
+  <div id="pane-todo" style="display:none;">
+    <div style="display:flex;gap:6px;margin-bottom:10px;"><input type="text" id="in-todo" class="inp" placeholder="Задача или план"><button class="btn" onclick="addTodo()">+</button></div>
+    <div id="list-todo"></div>
+  </div>
+  <div class="row-sb" style="margin-top:14px;"><button class="btn-del" onclick="clearDay()">Очистить</button><button class="btn" style="flex:1;" onclick="saveDay()">Сохранить</button></div>
+</div></div>
+
+<div class="modal" id="m-fuel"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:12px;"><strong>⛽ Заправка топлива</strong><button class="sm-btn" onclick="closeM('m-fuel')">✕</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <input type="number" id="f-sum" class="inp" placeholder="Сумма заправки (₽)">
+    <input type="number" step="0.01" id="f-lit" class="inp" placeholder="Объем топлива (литров)">
+    <input type="number" id="f-odo" class="inp" placeholder="Текущий пробег авто (км)">
+    <button class="btn" onclick="saveFuel()">Добавить заправку</button>
+  </div>
+</div></div>
+
+<div class="modal" id="m-parts"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:12px;"><strong>🔩 Покупка запчастей</strong><button class="sm-btn" onclick="closeM('m-parts')">✕</button></div>
+  <div style="display:flex;gap:6px;margin-bottom:10px;"><input type="text" id="p-name" class="inp" placeholder="Деталь"><input type="number" id="p-cost" class="inp" style="width:100px;" placeholder="Цена"><button class="btn" onclick="addTmpPart()">+</button></div>
+  <div id="tmp-parts"></div>
+  <button class="btn" style="width:100%;margin-top:10px;" onclick="saveParts()">Добавить в расходы дня</button>
+</div></div>
+
+<div class="modal" id="m-newcar"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:12px;"><strong>🚗 Новое авто на разбор</strong><button class="sm-btn" onclick="closeM('m-newcar')">✕</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <input type="text" id="nc-name" class="inp" placeholder="Название / модель авто">
+    <input type="number" id="nc-cost" class="inp" placeholder="Цена покупки (₽)">
+    <label style="font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;"><input type="checkbox" id="nc-cal" checked> Записать покупку в расходы календаря</label>
+    <button class="btn" onclick="saveNewCar()">Добавить на склад</button>
+  </div>
+</div></div>
+
+<div class="modal" id="m-car"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:6px;"><strong id="mc-title">Авто</strong><button class="sm-btn" onclick="closeM('m-car')">✕</button></div>
+  <div style="font-size:12px;color:var(--sub);margin-bottom:10px;" id="mc-meta">Куплено за 0 ₽</div>
+  <div class="card" style="padding:10px 12px;"><div class="row-sb"><span style="font-size:12px;" id="mc-stat-lbl">Осталось отбить:</span><strong style="font-size:15px;" id="mc-stat-val">0 ₽</strong></div></div>
+  <div style="font-size:12px;font-weight:600;margin:10px 0 6px;color:var(--inc);">+ Продать деталь с этого авто</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="text" id="sp-name" class="inp" placeholder="Деталь"><input type="number" id="sp-price" class="inp" style="width:100px;" placeholder="Цена"><button class="btn" onclick="sellCarPart()">+</button></div>
+  <label style="font-size:11px;color:var(--sub);display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="checkbox" id="sp-cal" checked> В доход календаря (сегодня)</label>
+  <div id="mc-sold-list"></div>
+  <div style="font-size:12px;font-weight:600;margin:12px 0 6px;color:var(--exp);">− Вложения / расходы на авто</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="text" id="ce-name" class="inp" placeholder="Расход"><input type="number" id="ce-cost" class="inp" style="width:100px;" placeholder="Сумма"><button class="btn" style="background:var(--exp);" onclick="addCarExp()">+</button></div>
+  <label style="font-size:11px;color:var(--sub);display:flex;align-items:center;gap:6px;margin-bottom:8px;"><input type="checkbox" id="ce-cal" checked> В расход календаря (сегодня)</label>
+  <div id="mc-exp-list"></div>
+  <div class="row-sb" style="margin-top:14px;">
+    <button class="btn-del" onclick="delCar()">Удалить</button>
+    <button class="sm-btn" style="padding:11px 12px;" id="mc-arc-btn" onclick="toggleArcCar()">В архив</button>
+    <button class="btn" style="flex:1;" onclick="closeM('m-car')">Готово</button>
+  </div>
+</div></div>
+
+<div class="modal" id="m-newgoal"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:12px;"><strong>🎯 Новая долгая цель</strong><button class="sm-btn" onclick="closeM('m-newgoal')">✕</button></div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <input type="text" id="ng-name" class="inp" placeholder="Название (напр. Выплата кредита)">
+    <input type="number" id="ng-target" class="inp" placeholder="Целевая сумма (₽)">
+    <input type="number" id="ng-init" class="inp" placeholder="Уже внесено (необязательно)">
+    <button class="btn" onclick="saveNewGoal()">Создать цель</button>
+  </div>
+</div></div>
+
+<div class="modal" id="m-goal"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:6px;"><strong id="mg-title">Цель</strong><button class="sm-btn" onclick="closeM('m-goal')">✕</button></div>
+  <div style="font-size:12px;color:var(--sub);margin-bottom:8px;" id="mg-meta">0 ₽ из 0 ₽</div>
+  <div class="bar-bg"><div class="bar-fill" id="mg-bar" style="width:0%"></div></div>
+  <div style="font-size:12px;font-weight:600;margin:12px 0 6px;color:var(--inc);">+ Внести платёж / пополнение</div>
+  <div style="display:flex;gap:6px;margin-bottom:6px;"><input type="number" id="gp-sum" class="inp" style="width:110px;" placeholder="Сумма"><input type="text" id="gp-note" class="inp" placeholder="Комментарий"><button class="btn" onclick="addGoalPay()">+</button></div>
+  <label style="font-size:11px;color:var(--sub);display:flex;align-items:center;gap:6px;margin-bottom:10px;"><input type="checkbox" id="gp-cal" checked> Записать в расходы календаря (сегодня)</label>
+  <div id="mg-pays"></div>
+  <div class="row-sb" style="margin-top:14px;">
+    <button class="btn-del" onclick="delGoal()">Удалить цель</button>
+    <button class="btn" style="flex:1;" onclick="closeM('m-goal')">Готово</button>
+  </div>
+</div></div>
+
+<div class="modal" id="m-backup"><div class="sheet">
+  <div class="row-sb" style="margin-bottom:10px;"><strong>🔐 Перенос и резервная копия</strong><button class="sm-btn" onclick="closeM('m-backup')">✕</button></div>
+  <p style="font-size:12px;color:var(--sub);margin-bottom:10px;">Скопируй код базы или скачай файл, перешли на другой телефон (например, в «Избранное» Telegram) и восстанови там.</p>
+  <div class="row-sb" style="margin-bottom:10px;">
+    <button class="btn" style="flex:1;" onclick="copyBackup()">📋 Скопировать код</button>
+    <button class="sm-btn" style="padding:11px 12px;" onclick="downloadBackup()">💾 Файл .json</button>
+  </div>
+  <textarea id="bk-txt" class="inp" style="height:80px;font-size:11px;margin-bottom:8px;" placeholder="Вставь сюда скопированный код базы для восстановления..."></textarea>
+  <div class="row-sb">
+    <label class="sm-btn" style="padding:11px 12px;cursor:pointer;">📂 Выбрать файл<input type="file" id="bk-file" accept=".json" style="display:none;" onchange="loadBackupFile(event)"></label>
+    <button class="btn" style="flex:1;background:var(--inc);" onclick="restoreBackupText()">📥 Восстановить из текста</button>
+  </div>
+</div></div>
+<script>
+const K_NEW='my_hub_v11',OLD_KEYS=['my_hub_v10','my_hub_v9','my_hub_v8','my_hub_v7','my_hub_calendar_v6'];
+let db=JSON.parse(localStorage.getItem(K_NEW)||'null');
+if(!db){for(const ok of OLD_KEYS){const r=localStorage.getItem(ok);if(r){const p=JSON.parse(r);db={days:p.days||{},fuels:p.fuels||[],parts:p.parts||[],cars:p.cars||[],maint:p.maint||{oilOdo:null,fltOdo:null},goals:p.goals||[]};break;}}}
+if(!db)db={days:{},fuels:[],parts:[],cars:[],maint:{oilOdo:null,fltOdo:null},goals:[]};
+if(!db.goals)db.goals=[];
+function saveDB(){localStorage.setItem(K_NEW,JSON.stringify(db));}
+function fmt(n){return Math.round(Number(n||0)).toLocaleString('ru-RU')+' ₽';}
+function dk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+let now=new Date(),vY=now.getFullYear(),vM=now.getMonth(),selKey=dk(now),curCarId=null,curGoalId=null,whTab='active';
+let draft={inc:[],exp:[],todo:[]},tmpParts=[],tapCnt=0,tapTimer=null;
+const mNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+document.getElementById('m-lbl').onclick=()=>{
+  tapCnt++;clearTimeout(tapTimer);
+  tapTimer=setTimeout(()=>{tapCnt=0;},700);
+  if(tapCnt>=3){tapCnt=0;document.getElementById('bk-txt').value='';document.getElementById('m-backup').classList.add('open');}
+};
+
+function copyBackup(){
+  const s=JSON.stringify(db);
+  document.getElementById('bk-txt').value=s;
+  if(navigator.clipboard)navigator.clipboard.writeText(s).then(()=>alert('Код базы скопирован! Отправь его себе на другой телефон.')).catch(()=>{document.getElementById('bk-txt').select();document.execCommand('copy');alert('Код выделен и скопирован!');});
+  else{document.getElementById('bk-txt').select();document.execCommand('copy');alert('Код скопирован!');}
+}
+function downloadBackup(){
+  const blob=new Blob([JSON.stringify(db)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`my_hub_backup_${dk(new Date())}.json`;a.click();
+}
+function applyBackup(raw){
+  try{
+    const p=JSON.parse(raw);
+    if(!p||typeof p!=='object'||!p.days)throw new Error();
+    if(!confirm('Текущие данные на этом устройстве будут заменены данными из копии. Продолжить?'))return;
+    db={days:p.days||{},fuels:p.fuels||[],parts:p.parts||[],cars:p.cars||[],maint:p.maint||{oilOdo:null,fltOdo:null},goals:p.goals||[]};
+    saveDB();closeM('m-backup');renderCal();alert('База успешно восстановлена!');
+  }catch(e){alert('Ошибка: неверный формат кода или файла базы.');}
+}
+function restoreBackupText(){const t=document.getElementById('bk-txt').value.trim();if(t)applyBackup(t);}
+function loadBackupFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>applyBackup(ev.target.result);r.readAsText(f);}
+
+document.querySelectorAll('.t-btn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.t-btn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');document.getElementById(b.dataset.v).classList.add('active');
+  if(b.dataset.v==='v-auto')renderAuto();if(b.dataset.v==='v-wh')renderWh();if(b.dataset.v==='v-goals')renderGoals();
+});
+function closeM(id){document.getElementById(id).classList.remove('open');}
+function setTag(id,val){document.getElementById(id).value=val;}
+
+function renderCal(){
+  const g=document.getElementById('days-grid');g.innerHTML='';
+  document.getElementById('m-lbl').textContent=`${mNames[vM]} ${vY}`;
+  const f=new Date(vY,vM,1),l=new Date(vY,vM+1,0);
+  let sw=f.getDay()-1;if(sw<0)sw=6;
+  const tk=dk(new Date());let mInc=0,mExp=0,incDays=0,srcMap={};
+  for(let i=0;i<sw;i++){const e=document.createElement('div');e.className='cell empty';g.appendChild(e);}
+  for(let d=1;d<=l.getDate();d++){
+    const key=dk(new Date(vY,vM,d)),day=db.days[key];
+    const c=document.createElement('div');c.className='cell'+(key===tk?' today':'');
+    let bdg='';
+    if(day){
+      const di=(day.inc||[]).reduce((s,x)=>s+Number(x.a||0),0),de=(day.exp||[]).reduce((s,x)=>s+Number(x.a||0),0);
+      const hasTodo=(day.todo||[]).length>0,hasFin=di>0||de>0;
+      mInc+=di;mExp+=de;if(di>0)incDays++;
+      (day.inc||[]).forEach(x=>{const k=x.n||'Прочее';srcMap[k]=(srcMap[k]||0)+Number(x.a||0);});
+      const net=di-de;
+      if(hasFin&&hasTodo)c.classList.add(net>=0?'c-dual-inc':'c-dual-exp');
+      else if(hasFin)c.classList.add(net>=0?'c-inc':'c-exp');
+      else if(hasTodo)c.classList.add('c-pers');
+      if(hasFin)bdg=`<div class="d-bdg" style="color:${net>=0?'var(--inc)':'var(--exp)'}">${net>0?'+':''}${Math.round(net)}</div>`;
+      else if(hasTodo)bdg=`<div class="d-bdg" style="color:#c4b5fd">${day.todo[0]}</div>`;
+    }
+    c.innerHTML=`<span class="d-num">${d}</span>${bdg}`;
+    c.onclick=()=>{selKey=key;updatePrev();openDay(key);};g.appendChild(c);
+  }
+  const netM=mInc-mExp,netEl=document.getElementById('m-net');
+  netEl.textContent=fmt(netM);netEl.className='big '+(netM<0?'neg':'pos');
+  document.getElementById('m-brk').textContent=`+${fmt(mInc)} / −${fmt(mExp)}`;
+  document.getElementById('m-days').textContent=incDays;
+  const srcs=document.getElementById('m-srcs');srcs.innerHTML='';
+  Object.entries(srcMap).forEach(([k,v])=>{const sp=document.createElement('span');sp.className='chip';sp.style.fontSize='10px';sp.textContent=`${k}: ${fmt(v)}`;srcs.appendChild(sp);});
+  updatePrev();
+}
+function updatePrev(){
+  document.getElementById('p-date').textContent=selKey;const day=db.days[selKey];
+  if(!day){document.getElementById('p-desc').textContent='Нажмите, чтобы добавить доход, расход или дела';return;}
+  const di=(day.inc||[]).reduce((s,x)=>s+Number(x.a||0),0),de=(day.exp||[]).reduce((s,x)=>s+Number(x.a||0),0);
+  document.getElementById('p-desc').textContent=`+${fmt(di)} • −${fmt(de)} • Дел: ${(day.todo||[]).length}`;
+}
+function openDay(key){
+  selKey=key;document.getElementById('md-title').textContent=key;
+  const day=db.days[key]||{inc:[],exp:[],todo:[]};
+  draft={inc:JSON.parse(JSON.stringify(day.inc||[])),exp:JSON.parse(JSON.stringify(day.exp||[])),todo:[...(day.todo||[])]};
+  setDayTab('inc');renderDraft();document.getElementById('m-day').classList.add('open');
+}
+function setDayTab(t){
+  document.querySelectorAll('.t3').forEach(b=>b.classList.toggle('active',b.dataset.t===t));
+  ['inc','exp','todo'].forEach(x=>document.getElementById('pane-'+x).style.display=x===t?'block':'none');
+}
+function renderDraft(){
+  const di=draft.inc.reduce((s,x)=>s+Number(x.a||0),0),de=draft.exp.reduce((s,x)=>s+Number(x.a||0),0);
+  document.getElementById('md-net').textContent=fmt(di-de);
+  document.getElementById('list-inc').innerHTML=draft.inc.map((x,i)=>`<div class="item-row"><span>${x.n||'Доход'}: <strong style="color:var(--inc)">+${fmt(x.a)}</strong></span><button class="sm-btn" onclick="draft.inc.splice(${i},1);renderDraft()">✕</button></div>`).join('');
+  document.getElementById('list-exp').innerHTML=draft.exp.map((x,i)=>`<div class="item-row"><span>${x.n||'Расход'}: <strong style="color:var(--exp)">−${fmt(x.a)}</strong></span><button class="sm-btn" onclick="draft.exp.splice(${i},1);renderDraft()">✕</button></div>`).join('');
+  document.getElementById('list-todo').innerHTML=draft.todo.map((x,i)=>`<div class="item-row"><span>• ${x}</span><button class="sm-btn" onclick="draft.todo.splice(${i},1);renderDraft()">✕</button></div>`).join('');
+}
+function addInc(){const a=Number(document.getElementById('in-inc-a').value);if(!a)return;draft.inc.push({a,n:document.getElementById('in-inc-n').value.trim()||'Доход'});document.getElementById('in-inc-a').value='';document.getElementById('in-inc-n').value='';renderDraft();}
+function addExp(){const a=Number(document.getElementById('in-exp-a').value);if(!a)return;draft.exp.push({a,n:document.getElementById('in-exp-n').value.trim()||'Расход'});document.getElementById('in-exp-a').value='';document.getElementById('in-exp-n').value='';renderDraft();}
+function addTodo(){const t=document.getElementById('in-todo').value.trim();if(!t)return;draft.todo.push(t);document.getElementById('in-todo').value='';renderDraft();}
+function saveDay(){if(!draft.inc.length&&!draft.exp.length&&!draft.todo.length)delete db.days[selKey];else db.days[selKey]=draft;saveDB();closeM('m-day');renderCal();}
+function clearDay(){delete db.days[selKey];saveDB();closeM('m-day');renderCal();}
+
+function openFuel(){document.getElementById('f-sum').value=document.getElementById('in-exp-a').value||'';document.getElementById('f-lit').value='';document.getElementById('f-odo').value='';document.getElementById('m-fuel').classList.add('open');}
+function saveFuel(){
+  const sum=Number(document.getElementById('f-sum').value),lit=Number(document.getElementById('f-lit').value),odo=Number(document.getElementById('f-odo').value);if(!sum)return;
+  db.fuels.push({date:selKey,sum,lit,odo});
+  if(odo>0){if(db.maint.oilOdo===null)db.maint.oilOdo=odo;if(db.maint.fltOdo===null)db.maint.fltOdo=odo;}
+  draft.exp.push({a:sum,n:`Топливо${lit?' ('+lit+'л)':''}`});document.getElementById('in-exp-a').value='';saveDB();closeM('m-fuel');renderDraft();
+}
+function openParts(){tmpParts=[];document.getElementById('tmp-parts').innerHTML='';document.getElementById('m-parts').classList.add('open');}
+function addTmpPart(){
+  const n=document.getElementById('p-name').value.trim(),c=Number(document.getElementById('p-cost').value);if(!n||!c)return;
+  tmpParts.push({n,c});document.getElementById('p-name').value='';document.getElementById('p-cost').value='';
+  document.getElementById('tmp-parts').innerHTML=tmpParts.map((x,i)=>`<div class="item-row"><span>${x.n}: ${fmt(x.c)}</span><button class="sm-btn" onclick="tmpParts.splice(${i},1);this.parentElement.remove()">✕</button></div>`).join('');
+}
+function saveParts(){
+  if(!tmpParts.length){closeM('m-parts');return;}
+  const tot=tmpParts.reduce((s,x)=>s+x.c,0);tmpParts.forEach(x=>db.parts.push({date:selKey,n:x.n,c:x.c}));
+  draft.exp.push({a:tot,n:`Запчасти (${tmpParts.map(x=>x.n).join(', ')})`});saveDB();closeM('m-parts');renderDraft();
+}
+
+function getMaxOdo(){const o=db.fuels.map(x=>Number(x.odo||0)).filter(x=>x>0);return o.length?Math.max(...o):0;}
+function renderAuto(){
+  const pref=`${vY}-${String(vM+1).padStart(2,'0')}`,mf=db.fuels.filter(x=>x.date&&x.date.startsWith(pref));
+  const ts=mf.reduce((s,x)=>s+Number(x.sum||0),0),tl=mf.reduce((s,x)=>s+Number(x.lit||0),0);
+  const mo=mf.map(x=>Number(x.odo||0)).filter(x=>x>0).sort((a,b)=>a-b),dist=mo.length>=2?(mo[mo.length-1]-mo[0]):0,mx=getMaxOdo();
+  document.getElementById('a-dist').textContent=`${dist.toLocaleString('ru-RU')} км`;
+  document.getElementById('a-odo').textContent=`Одометр: ${mx?mx.toLocaleString('ru-RU')+' км':'—'}`;
+  document.getElementById('a-avgp').textContent=tl>0?`${(ts/tl).toFixed(1)} ₽`:'0 ₽';
+  document.getElementById('a-lit').textContent=`Всего: ${tl.toFixed(1)} л`;
+  const ao=db.fuels.filter(x=>x.odo>0&&x.lit>0).sort((a,b)=>a.odo-b.odo);
+  if(ao.length>=2){const da=ao[ao.length-1].odo-ao[0].odo,la=ao.slice(1).reduce((s,x)=>s+Number(x.lit||0),0);document.getElementById('a-cons').textContent=da>0?`${((la/da)*100).toFixed(1)} л/100км`:'— л/100км';}
+  else document.getElementById('a-cons').textContent='Нужно ≥ 2 заправок с пробегом';
+  updMaint('oil',5000,mx);updMaint('flt',10000,mx);
+  document.getElementById('parts-sum').textContent=fmt(db.parts.reduce((s,x)=>s+Number(x.c||0),0));
+  document.getElementById('parts-hist').innerHTML=db.parts.slice().reverse().map(x=>`<div class="item-row"><span>${x.n} <small style="color:var(--sub)">(${x.date})</small></span><strong>${fmt(x.c)}</strong></div>`).join('')||'<div style="font-size:12px;color:var(--sub);">Запчастей пока нет</div>';
+}
+function updMaint(t,lim,mx){
+  const k=t==='oil'?'oilOdo':'fltOdo',b=db.maint[k],dn=(mx>0&&b!==null)?Math.max(0,mx-b):0,lf=lim-dn,bar=document.getElementById(t+'-bar');
+  bar.style.width=Math.min(100,Math.round((dn/lim)*100))+'%';bar.className='bar-fill'+(lf<=0?' crit':(lf<=700?' warn':''));
+  document.getElementById(t+'-done').textContent=`Пройдено: ${dn.toLocaleString('ru-RU')} км`;
+  document.getElementById(t+'-left').textContent=lf>0?`Осталось: ${lf.toLocaleString('ru-RU')} км`:`ПЕРЕКАТ: ${Math.abs(lf).toLocaleString('ru-RU')} км!`;
+}
+function resetMaint(t){const mx=getMaxOdo();if(!mx){alert('Сначала добавь заправку с пробегом');return;}db.maint[t==='oil'?'oilOdo':'fltOdo']=mx;saveDB();renderAuto();}
+function setMaintOdo(t){const k=t==='oil'?'oilOdo':'fltOdo',v=prompt('Пробег (км) последней замены:',db.maint[k]||getMaxOdo()||'');if(v!==null&&v.trim()!==''&&!isNaN(Number(v))){db.maint[k]=Number(v);saveDB();renderAuto();}}
+
+function setWhTab(t){whTab=t;document.getElementById('st-act').classList.toggle('active',t==='active');document.getElementById('st-arc').classList.toggle('active',t==='archive');renderWh();}
+function openNewCar(){document.getElementById('nc-name').value='';document.getElementById('nc-cost').value='';document.getElementById('m-newcar').classList.add('open');}
+function saveNewCar(){
+  const name=document.getElementById('nc-name').value.trim(),cost=Number(document.getElementById('nc-cost').value||0);if(!name)return;
+  db.cars.push({id:Date.now(),name,cost,date:selKey,sold:[],exps:[],archived:false});
+  if(document.getElementById('nc-cal').checked&&cost>0){if(!db.days[selKey])db.days[selKey]={inc:[],exp:[],todo:[]};db.days[selKey].exp.push({a:cost,n:`Авто на разбор: ${name}`});renderCal();}
+  saveDB();closeM('m-newcar');renderWh();
+}
+function calcCar(c){const ex=(c.exps||[]).reduce((s,x)=>s+Number(x.c||0),0),sd=(c.sold||[]).reduce((s,x)=>s+Number(x.p||0),0),ti=Number(c.cost||0)+ex;return{ti,sd,diff:ti-sd};}
+function renderWh(){
+  const act=db.cars.filter(c=>!c.archived),arc=db.cars.filter(c=>c.archived);
+  document.getElementById('st-act').textContent=`🚗 Активные (${act.length})`;document.getElementById('st-arc').textContent=`🗄 Архив (${arc.length})`;
+  const list=whTab==='active'?act:arc;let si=0,so=0;list.forEach(c=>{const r=calcCar(c);si+=r.ti;so+=r.sd;});
+  const bal=so-si;document.getElementById('wh-bal-lbl').textContent=whTab==='active'?'Баланс активных':'Итог по архиву';
+  const be=document.getElementById('wh-bal');be.textContent=fmt(bal);be.className='big '+(bal>=0?'pos':'neg');
+  document.getElementById('wh-sub').textContent=`Вложено: ${fmt(si)} • Продано: ${fmt(so)}`;document.getElementById('wh-cnt').textContent=list.length;
+  document.getElementById('wh-list').innerHTML=list.map(c=>{const r=calcCar(c),bg=r.diff<=0?`<strong style="color:var(--inc)">+${fmt(Math.abs(r.diff))}</strong>`:`<strong style="color:var(--exp)">−${fmt(r.diff)}</strong>`;return `<div class="card row-sb" style="cursor:pointer;" onclick="openCar(${c.id})"><div><strong>${c.name}</strong><div style="font-size:11px;color:var(--sub);">Вложено: ${fmt(r.ti)} • Продано: ${fmt(r.sd)}</div></div><div style="text-align:right;"><div style="font-size:10px;color:var(--sub);">${r.diff<=0?'Чистый плюс':'Обходится'}</div>${bg}</div></div>`;}).join('')||'<div style="text-align:center;color:var(--sub);font-size:12px;padding:20px;">Список пуст</div>';
+}
+function openCar(id){
+  curCarId=id;const c=db.cars.find(x=>x.id===id);if(!c)return;if(!c.exps)c.exps=[];if(!c.sold)c.sold=[];
+  const r=calcCar(c);document.getElementById('mc-title').textContent=c.name;
+  document.getElementById('mc-meta').textContent=`Покупка: ${fmt(c.cost)} • Доп: ${fmt(r.ti-c.cost)} • Всего: ${fmt(r.ti)}`;
+  document.getElementById('mc-stat-lbl').textContent=r.diff<=0?'Чистый плюс:':'Осталось отбить:';
+  const sv=document.getElementById('mc-stat-val');sv.textContent=fmt(Math.abs(r.diff));sv.style.color=r.diff<=0?'var(--inc)':'var(--exp)';
+  document.getElementById('mc-arc-btn').textContent=c.archived?'Вернуть':'В архив';
+  document.getElementById('mc-sold-list').innerHTML=c.sold.map((x,i)=>`<div class="item-row"><span>${x.n} <small style="color:var(--sub)">(${x.d||''})</small></span><div style="display:flex;gap:6px;align-items:center;"><strong style="color:var(--inc)">+${fmt(x.p)}</strong><button class="sm-btn" onclick="delSoldPart(${i})">✕</button></div></div>`).join('')||'<div style="font-size:11px;color:var(--sub);">Проданных деталей нет</div>';
+  document.getElementById('mc-exp-list').innerHTML=c.exps.map((x,i)=>`<div class="item-row"><span>${x.n} <small style="color:var(--sub)">(${x.d||''})</small></span><div style="display:flex;gap:6px;align-items:center;"><strong style="color:var(--exp)">−${fmt(x.c)}</strong><button class="sm-btn" onclick="delCarExp(${i})">✕</button></div></div>`).join('')||'<div style="font-size:11px;color:var(--sub);">Доп. расходов нет</div>';
+  document.getElementById('m-car').classList.add('open');
+}
+function sellCarPart(){const c=db.cars.find(x=>x.id===curCarId);if(!c)return;const n=document.getElementById('sp-name').value.trim(),p=Number(document.getElementById('sp-price').value);if(!n||!p)return;const td=dk(new Date());c.sold.push({n,p,d:td});if(document.getElementById('sp-cal').checked){if(!db.days[td])db.days[td]={inc:[],exp:[],todo:[]};db.days[td].inc.push({a:p,n:`${c.name}: ${n}`});renderCal();}document.getElementById('sp-name').value='';document.getElementById('sp-price').value='';saveDB();openCar(curCarId);renderWh();}
+function delSoldPart(i){const c=db.cars.find(x=>x.id===curCarId);c.sold.splice(i,1);saveDB();openCar(curCarId);renderWh();}
+function addCarExp(){const c=db.cars.find(x=>x.id===curCarId);if(!c)return;const n=document.getElementById('ce-name').value.trim(),cost=Number(document.getElementById('ce-cost').value);if(!n||!cost)return;const td=dk(new Date());c.exps.push({n,c:cost,d:td});if(document.getElementById('ce-cal').checked){if(!db.days[td])db.days[td]={inc:[],exp:[],todo:[]};db.days[td].exp.push({a:cost,n:`${c.name} (${n})`});renderCal();}document.getElementById('ce-name').value='';document.getElementById('ce-cost').value='';saveDB();openCar(curCarId);renderWh();}
+function delCarExp(i){const c=db.cars.find(x=>x.id===curCarId);c.exps.splice(i,1);saveDB();openCar(curCarId);renderWh();}
+function toggleArcCar(){const c=db.cars.find(x=>x.id===curCarId);if(!c)return;c.archived=!c.archived;saveDB();closeM('m-car');renderWh();}
+function delCar(){if(!confirm('Удалить авто со склада?'))return;db.cars=db.cars.filter(x=>x.id!==curCarId);saveDB();closeM('m-car');renderWh();}
+
+function openNewGoal(){document.getElementById('ng-name').value='';document.getElementById('ng-target').value='';document.getElementById('ng-init').value='';document.getElementById('m-newgoal').classList.add('open');}
+function saveNewGoal(){const name=document.getElementById('ng-name').value.trim(),target=Number(document.getElementById('ng-target').value||0),init=Number(document.getElementById('ng-init').value||0);if(!name||!target)return;db.goals.push({id:Date.now(),name,target,pays:init>0?[{a:init,n:'Начальный взнос',d:dk(new Date())}]:[]});saveDB();closeM('m-newgoal');renderGoals();}
+function renderGoals(){
+  let tt=0,tp=0;db.goals.forEach(g=>{tt+=Number(g.target||0);tp+=(g.pays||[]).reduce((s,x)=>s+Number(x.a||0),0);});
+  document.getElementById('g-tot-left').textContent=fmt(Math.max(0,tt-tp));document.getElementById('g-tot-sub').textContent=`Внесено: ${fmt(tp)} из ${fmt(tt)}`;document.getElementById('g-cnt').textContent=db.goals.length;
+  document.getElementById('goals-list').innerHTML=db.goals.map(g=>{const p=(g.pays||[]).reduce((s,x)=>s+Number(x.a||0),0),rem=Math.max(0,g.target-p),pct=Math.min(100,Math.round((p/g.target)*100));return `<div class="card" style="cursor:pointer;" onclick="openGoal(${g.id})"><div class="row-sb"><strong>${g.name}</strong><strong style="color:${rem===0?'var(--inc)':'var(--text)'}">${pct}%</strong></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div><div class="row-sb" style="font-size:11px;color:var(--sub);"><span>Внесено: ${fmt(p)}</span><span>${rem===0?'Закрыто!':'Осталось: '+fmt(rem)}</span></div></div>`;}).join('')||'<div style="text-align:center;color:var(--sub);font-size:12px;padding:20px;">Целей пока нет</div>';
+}
+function openGoal(id){
+  curGoalId=id;const g=db.goals.find(x=>x.id===id);if(!g)return;const p=(g.pays||[]).reduce((s,x)=>s+Number(x.a||0),0),pct=Math.min(100,Math.round((p/g.target)*100));
+  document.getElementById('mg-title').textContent=g.name;document.getElementById('mg-meta').textContent=`Внесено: ${fmt(p)} из ${fmt(g.target)} (осталось ${fmt(Math.max(0,g.target-p))})`;document.getElementById('mg-bar').style.width=pct+'%';
+  document.getElementById('mg-pays').innerHTML=(g.pays||[]).slice().reverse().map((x,idx)=>{const ri=g.pays.length-1-idx;return `<div class="item-row"><span>${x.n||'Взнос'} <small style="color:var(--sub)">(${x.d||''})</small></span><div style="display:flex;gap:6px;align-items:center;"><strong style="color:var(--inc)">+${fmt(x.a)}</strong><button class="sm-btn" onclick="delGoalPay(${ri})">✕</button></div></div>`;}).join('')||'<div style="font-size:11px;color:var(--sub);">Пополнений пока нет</div>';
+  document.getElementById('m-goal').classList.add('open');
+}
+function addGoalPay(){const g=db.goals.find(x=>x.id===curGoalId);if(!g)return;const sum=Number(document.getElementById('gp-sum').value),note=document.getElementById('gp-note').value.trim()||'Платёж';if(!sum)return;const td=dk(new Date());g.pays.push({a:sum,n:note,d:td});if(document.getElementById('gp-cal').checked){if(!db.days[td])db.days[td]={inc:[],exp:[],todo:[]};db.days[td].exp.push({a:sum,n:`Цель: ${g.name} (${note})`});renderCal();}document.getElementById('gp-sum').value='';document.getElementById('gp-note').value='';saveDB();openGoal(curGoalId);renderGoals();}
+function delGoalPay(i){const g=db.goals.find(x=>x.id===curGoalId);g.pays.splice(i,1);saveDB();openGoal(curGoalId);renderGoals();}
+function delGoal(){if(!confirm('Удалить эту цель?'))return;db.goals=db.goals.filter(x=>x.id!==curGoalId);saveDB();closeM('m-goal');renderGoals();}
+
+document.getElementById('prev-m').onclick=()=>{vM--;if(vM<0){vM=11;vY--;}renderCal();};
+document.getElementById('next-m').onclick=()=>{vM++;if(vM>11){vM=0;vY++;}renderCal();};
+document.getElementById('prev-box').onclick=()=>openDay(selKey);
+renderCal();
+</script>
+</body>
+</html>
